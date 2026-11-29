@@ -148,8 +148,12 @@ impl FileTreeItem {
         let name = name.as_ref();
 
         let padding_string = hash_padding.map_or_default(|hash_padding| {
-            let padding_amount = hash_padding - name.len();
-            iter::repeat_n(' ', padding_amount).collect::<String>()
+            if hash_padding <= name.len() {
+                String::new()
+            } else {
+                let padding_amount = hash_padding - name.len();
+                iter::repeat_n(' ', padding_amount).collect()
+            }
         });
 
         let colored_hash_string = crate::format_hash_colored(hash);
