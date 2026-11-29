@@ -1,0 +1,8 @@
+[package]
+name = "syncer"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+nu-ansi-term = "0.50.3"
+rapidhash = "4.5.1"
