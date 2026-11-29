@@ -41,13 +41,13 @@ impl FileTreeItem {
         &self,
         f: &mut fmt::Formatter<'_>,
         indent_level: usize,
-        file_hash_padding: usize,
+        file_hash_padding: Option<usize>,
     ) -> fmt::Result {
         match self {
             Self::File { name, hash } => {
                 Self::write_file(f, name, *hash, indent_level, file_hash_padding)
             }
-            Self::Dir { name: _, items } => {
+            Self::Dir { items, .. } => {
                 for item in items {
                     item.write(f, indent_level, file_hash_padding)?;
                 }
@@ -61,13 +61,15 @@ impl FileTreeItem {
         &self,
         f: &mut fmt::Formatter<'_>,
         indent_level: usize,
-        file_hash_padding: usize,
+        file_hash_padding: Option<usize>,
     ) -> fmt::Result {
         match self {
             Self::File { name, hash } => {
                 Self::write_file(f, name, *hash, indent_level, file_hash_padding)
             }
-            Self::Dir { name, items } => Self::write_dir(f, name, items, indent_level),
+            Self::Dir { name, items } => {
+                Self::write_dir(f, name, items, indent_level, file_hash_padding.is_some())
+            }
         }
     }
 
@@ -106,11 +108,17 @@ impl FileTreeItem {
         name: impl AsRef<str>,
         hash: u64,
         indent_level: usize,
-        hash_padding: usize,
+        hash_padding: Option<usize>,
     ) -> fmt::Result {
         let name = name.as_ref();
-        let padding_amount = hash_padding - name.len();
-        let padding_string = iter::repeat_n(' ', padding_amount).collect::<String>();
+
+        let padding_string = hash_padding.map_or("".into(), |hash_padding| {
+            let padding_amount = hash_padding - name.len();
+            iter::repeat_n(' ', padding_amount).collect::<String>()
+        });
+
+        // pad to 16 hex digits with leading zeros
+        let hash_string = format!("{:0>16x}", hash);
 
         writeln!(
             f,
@@ -118,7 +126,7 @@ impl FileTreeItem {
             crate::get_indent_string(indent_level),
             name,
             padding_string,
-            DarkGray.paint(format!("{:x}", hash)),
+            DarkGray.paint(hash_string),
         )
     }
 
@@ -127,17 +135,22 @@ impl FileTreeItem {
         name: impl AsRef<str>,
         items: &[Self],
         indent_level: usize,
+        pad_file_hashes: bool,
     ) -> fmt::Result {
         let name = name.as_ref();
 
-        let file_hash_padding = items
-            .iter()
-            .filter_map(|item| match item {
-                Self::File { name, hash: _ } => Some(name.len()),
-                Self::Dir { .. } => None,
-            })
-            .max()
-            .unwrap_or(0);
+        let file_hash_padding = if pad_file_hashes {
+            items
+                .iter()
+                .filter_map(|item| match item {
+                    Self::File { name, .. } => Some(name.len()),
+                    Self::Dir { .. } => None,
+                })
+                .max()
+                .or(Some(0))
+        } else {
+            None
+        };
 
         writeln!(
             f,
@@ -170,6 +183,6 @@ impl FileTreeItem {
 
 impl Display for FileTreeItem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.write(f, 0, 0)
+        self.write(f, 0, Some(0))
     }
 }
