@@ -14,8 +14,6 @@ use crate::{
     file_tree::flattened::{FlattenedFileTree, FlattenedFileTreeItem},
 };
 
-const DIRS_TO_SKIP: &[&str] = &["target", "objects"];
-
 #[derive(Debug, PartialEq)]
 pub enum FileTreeItem {
     File { name: String, hash: u64 },
@@ -23,7 +21,7 @@ pub enum FileTreeItem {
 }
 
 impl FileTreeItem {
-    pub fn try_from_path(path: impl AsRef<Path>) -> Option<Self> {
+    pub fn try_from_path(path: impl AsRef<Path>, dirs_to_skip: &[String]) -> Option<Self> {
         let path = path.as_ref();
 
         if path.is_file() {
@@ -32,11 +30,11 @@ impl FileTreeItem {
         } else if path.is_dir() {
             let dir_name = path.file_name_string().unwrap();
 
-            if DIRS_TO_SKIP.contains(&dir_name.as_str()) {
+            if dirs_to_skip.contains(&dir_name) {
                 return None;
             }
 
-            Self::dir(path, dir_name)
+            Self::dir(path, dir_name, dirs_to_skip)
         } else {
             None
         }
@@ -118,10 +116,14 @@ impl FileTreeItem {
         })
     }
 
-    fn dir(path: impl AsRef<Path>, name: impl Into<String>) -> Option<Self> {
+    fn dir(
+        path: impl AsRef<Path>,
+        name: impl Into<String>,
+        dirs_to_skip: &[String],
+    ) -> Option<Self> {
         let mut items = fs::read_dir(path)
             .unwrap()
-            .filter_map(|entry| Self::try_from_path(entry.unwrap().path()))
+            .filter_map(|entry| Self::try_from_path(entry.unwrap().path(), dirs_to_skip))
             .collect::<Vec<_>>();
 
         items.sort_by(|a, b| {
