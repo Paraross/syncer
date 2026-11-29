@@ -10,12 +10,20 @@ pub struct Args {
 
 impl Args {
     pub fn process(self) -> Result<ProcessedArgs, Box<dyn Error>> {
-        let path = match self.path {
+        Ok(ProcessedArgs {
+            path: Self::process_path(self.path)?,
+            ignore: self.ignore,
+        })
+    }
+
+    fn process_path(path: Option<PathBuf>) -> Result<PathBuf, Box<dyn Error>> {
+        let path = match path {
             Some(path) => path,
             None => match env::current_dir() {
                 Ok(current_dir) => current_dir,
                 Err(_) => {
-                    return Err("Can't access current directory".into());
+                    let error_message = "Can't access current directory";
+                    return Err(error_message.into());
                 }
             },
         };
@@ -25,10 +33,7 @@ impl Args {
             return Err(error_message.into());
         };
 
-        Ok(ProcessedArgs {
-            path,
-            ignore: self.ignore,
-        })
+        Ok(path)
     }
 }
 
