@@ -1,3 +1,5 @@
+mod flattened;
+
 use std::{
     fmt::{self, Display},
     fs::{self, File},
@@ -5,11 +7,14 @@ use std::{
     path::Path,
 };
 
-use nu_ansi_term::Color::{Blue, DarkGray};
+use nu_ansi_term::Color::Blue;
 
-use crate::FileNameString;
+use crate::{
+    FileNameString,
+    file_tree::flattened::{FlattenedFileTree, FlattenedFileTreeItem},
+};
 
-const DIRS_TO_SKIP: &[&str] = &["target"];
+const DIRS_TO_SKIP: &[&str] = &["target", "objects"];
 
 #[derive(Debug, PartialEq)]
 pub enum FileTreeItem {
@@ -34,6 +39,36 @@ impl FileTreeItem {
             Self::dir(path, dir_name)
         } else {
             None
+        }
+    }
+
+    pub fn flatten(&self) -> FlattenedFileTree {
+        let mut items = Vec::new();
+        self.flatten_inner("", &mut items);
+        FlattenedFileTree { items }
+    }
+
+    fn flatten_inner(
+        &self,
+        current_path: impl AsRef<Path>,
+        file_paths: &mut Vec<FlattenedFileTreeItem>,
+    ) {
+        let current_path = current_path.as_ref();
+
+        match self {
+            Self::File { name, hash } => {
+                file_paths.push(FlattenedFileTreeItem {
+                    path: current_path.join(name),
+                    hash: *hash,
+                });
+            }
+            Self::Dir { name, items } => {
+                for item in items {
+                    let mut new_paths = Vec::new();
+                    item.flatten_inner(current_path.join(name), &mut new_paths);
+                    file_paths.extend(new_paths);
+                }
+            }
         }
     }
 
@@ -117,9 +152,7 @@ impl FileTreeItem {
             iter::repeat_n(' ', padding_amount).collect::<String>()
         });
 
-        // pad to 16 hex digits with leading zeros
-        let hash_string = format!("{:016x}", hash);
-        let colored_hash_string = DarkGray.paint(hash_string);
+        let colored_hash_string = crate::format_hash_colored(hash);
 
         Self::write_indent_string(f, indent_level)?;
         writeln!(f, "{}{} {}", name, padding_string, colored_hash_string)
