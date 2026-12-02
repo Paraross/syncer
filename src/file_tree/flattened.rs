@@ -6,22 +6,17 @@ use std::{
 
 use nu_ansi_term::Color::{Blue, Green, Red, Yellow};
 
-use crate::format_hash_colored;
+use crate::FileHash;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileWithHash {
     pub path: PathBuf,
-    pub hash: u64,
+    pub hash: FileHash,
 }
 
 impl Display for FileWithHash {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{} {}",
-            self.path.to_string_lossy(),
-            crate::format_hash_colored(self.hash)
-        )
+        write!(f, "{} {}", self.path.to_string_lossy(), self.hash)
     }
 }
 
@@ -167,7 +162,7 @@ pub enum FileDiff {
     },
     Update {
         file: FileWithHash,
-        new_hash: u64,
+        new_hash: FileHash,
     },
 }
 
@@ -179,7 +174,7 @@ impl Display for FileDiff {
                     "{} {} {}",
                     Green.paint("CREATED"),
                     file.path.to_string_lossy(),
-                    format_hash_colored(file.hash)
+                    file.hash,
                 )
             }
             FileDiff::Delete { file } => {
@@ -187,7 +182,7 @@ impl Display for FileDiff {
                     "{} {} {}",
                     Red.paint("DELETED"),
                     file.path.to_string_lossy(),
-                    format_hash_colored(file.hash)
+                    file.hash,
                 )
             }
             FileDiff::Move { from, to } => {
@@ -195,8 +190,8 @@ impl Display for FileDiff {
                     "{} {} {} -> {}",
                     Blue.paint("MOVED  "),
                     from.path.to_string_lossy(),
-                    format_hash_colored(from.hash),
-                    to.path.to_string_lossy()
+                    from.hash,
+                    to.path.to_string_lossy(),
                 )
             }
             FileDiff::Update { file, new_hash } => {
@@ -204,8 +199,8 @@ impl Display for FileDiff {
                     "{} {} {} -> {}",
                     Yellow.paint("UPDATED"),
                     file.path.to_string_lossy(),
-                    format_hash_colored(file.hash),
-                    format_hash_colored(*new_hash)
+                    file.hash,
+                    *new_hash,
                 )
             }
         };

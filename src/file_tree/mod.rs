@@ -10,13 +10,13 @@ use std::{
 use nu_ansi_term::Color::Blue;
 
 use crate::{
-    FileNameString,
+    FileHash, FileNameString,
     file_tree::flattened::{FileList, FileWithHash},
 };
 
 #[derive(Debug, PartialEq)]
 pub enum FileTreeItem {
-    File { name: String, hash: u64 },
+    File { name: String, hash: FileHash },
     Dir { name: String, items: Vec<Self> },
 }
 
@@ -99,7 +99,7 @@ impl FileTreeItem {
     ) -> fmt::Result {
         match self {
             Self::File { name, hash } => {
-                Self::write_file(f, name, *hash, indent_level, file_hash_padding)
+                Self::write_file(f, name, hash, indent_level, file_hash_padding)
             }
             Self::Dir { items, .. } => {
                 for item in items {
@@ -119,7 +119,7 @@ impl FileTreeItem {
     ) -> fmt::Result {
         match self {
             Self::File { name, hash } => {
-                Self::write_file(f, name, *hash, indent_level, file_hash_padding)
+                Self::write_file(f, name, hash, indent_level, file_hash_padding)
             }
             Self::Dir { name, items } => {
                 Self::write_dir(f, name, items, indent_level, file_hash_padding.is_some())
@@ -164,7 +164,7 @@ impl FileTreeItem {
     fn write_file(
         f: &mut fmt::Formatter<'_>,
         name: impl AsRef<str>,
-        hash: u64,
+        hash: &FileHash,
         indent_level: usize,
         hash_padding: Option<usize>,
     ) -> fmt::Result {
@@ -179,10 +179,8 @@ impl FileTreeItem {
             }
         });
 
-        let colored_hash_string = crate::format_hash_colored(hash);
-
         Self::write_indent_string(f, indent_level)?;
-        writeln!(f, "{}{} {}", name, padding_string, colored_hash_string)
+        writeln!(f, "{}{} {}", name, padding_string, hash)
     }
 
     fn write_dir(
