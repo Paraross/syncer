@@ -11,7 +11,7 @@ use nu_ansi_term::Color::Blue;
 
 use crate::{
     FileNameString,
-    file_tree::flattened::{FlattenedFileTree, FlattenedFileTreeItem},
+    file_tree::flattened::{FileList, FileWithHash},
 };
 
 #[derive(Debug, PartialEq)]
@@ -40,22 +40,43 @@ impl FileTreeItem {
         }
     }
 
-    pub fn flatten(&self) -> FlattenedFileTree {
-        let mut items = Vec::new();
-        self.flatten_inner("", &mut items);
-        FlattenedFileTree { items }
+    pub fn flatten(&self) -> FileList {
+        let mut files = Vec::new();
+        self.flatten_inner_top_level("", &mut files);
+        FileList { files }
     }
 
-    fn flatten_inner(
+    /// Skips the topmost directory.
+    fn flatten_inner_top_level(
         &self,
         current_path: impl AsRef<Path>,
-        file_paths: &mut Vec<FlattenedFileTreeItem>,
+        file_paths: &mut Vec<FileWithHash>,
     ) {
         let current_path = current_path.as_ref();
 
         match self {
             Self::File { name, hash } => {
-                file_paths.push(FlattenedFileTreeItem {
+                file_paths.push(FileWithHash {
+                    path: current_path.join(name),
+                    hash: *hash,
+                });
+            }
+            Self::Dir { items, .. } => {
+                for item in items {
+                    let mut new_paths = Vec::new();
+                    item.flatten_inner(current_path, &mut new_paths);
+                    file_paths.extend(new_paths);
+                }
+            }
+        }
+    }
+
+    fn flatten_inner(&self, current_path: impl AsRef<Path>, file_paths: &mut Vec<FileWithHash>) {
+        let current_path = current_path.as_ref();
+
+        match self {
+            Self::File { name, hash } => {
+                file_paths.push(FileWithHash {
                     path: current_path.join(name),
                     hash: *hash,
                 });

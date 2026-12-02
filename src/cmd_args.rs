@@ -3,19 +3,42 @@ use std::{env, error::Error, path::PathBuf};
 #[derive(clap::Parser, Debug)]
 pub struct Args {
     #[arg(short, long)]
-    path: Option<PathBuf>,
-    #[arg(short, long)]
     ignore: Vec<String>,
+
+    #[command(subcommand)]
+    command: Command,
 }
 
-impl Args {
-    pub fn process(self) -> Result<ProcessedArgs, Box<dyn Error>> {
-        Ok(ProcessedArgs {
-            path: Self::process_path(self.path)?,
-            ignore: self.ignore,
-        })
+#[derive(clap::Subcommand, Debug)]
+pub enum Command {
+    List { path: Option<PathBuf> },
+    Diff { path1: PathBuf, path2: PathBuf },
+}
+
+impl Command {
+    pub fn process(self) -> Result<ProcessedCommand, Box<dyn Error>> {
+        match self {
+            Self::List { path } => Ok(ProcessedCommand::List {
+                path: Self::process_path(path)?,
+            }),
+            Self::Diff { path1, path2 } => {
+                let Ok(path1) = path1.canonicalize() else {
+                    let error_message =
+                        format!("Path 1 '{}' is incorrect", path1.to_string_lossy());
+                    return Err(error_message.into());
+                };
+                let Ok(path2) = path2.canonicalize() else {
+                    let error_message =
+                        format!("Path 2 '{}' is incorrect", path2.to_string_lossy());
+                    return Err(error_message.into());
+                };
+
+                Ok(ProcessedCommand::Diff { path1, path2 })
+            }
+        }
     }
 
+    /// Returns the absolute form of the passed `path` or the current working directory if `None`.
     fn process_path(path: Option<PathBuf>) -> Result<PathBuf, Box<dyn Error>> {
         let path = match path {
             Some(path) => path,
@@ -37,8 +60,23 @@ impl Args {
     }
 }
 
+impl Args {
+    pub fn process(self) -> Result<ProcessedArgs, Box<dyn Error>> {
+        Ok(ProcessedArgs {
+            command: self.command.process()?,
+            ignore: self.ignore,
+        })
+    }
+}
+
 #[derive(Debug)]
 pub struct ProcessedArgs {
-    pub path: PathBuf,
+    pub command: ProcessedCommand,
     pub ignore: Vec<String>,
+}
+
+#[derive(Debug)]
+pub enum ProcessedCommand {
+    List { path: PathBuf },
+    Diff { path1: PathBuf, path2: PathBuf },
 }
