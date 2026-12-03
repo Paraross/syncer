@@ -6,7 +6,7 @@ use std::{
 
 use nu_ansi_term::Color::{Blue, Green, Red, Yellow};
 
-use crate::FileHash;
+use crate::hash::FileHash;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileWithHash {

@@ -1,10 +1,8 @@
 use std::error::Error;
 
 use clap::Parser;
-use syncer::{
-    cmd_args::{Args, ProcessedCommand},
-    file_tree::FileTreeItem,
-};
+use syncer::cmd_args::{Args, ProcessedCommand};
+use syncer_lib::file_tree::FileTreeItem;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let processed_args = Args::parse().process()?;

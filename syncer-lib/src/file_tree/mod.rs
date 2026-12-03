@@ -10,8 +10,9 @@ use std::{
 use nu_ansi_term::Color::Blue;
 
 use crate::{
-    FileHash, FileNameString,
     file_tree::flattened::{FileList, FileWithHash},
+    hash::{self, FileHash},
+    utils::{self, FileNameString},
 };
 
 #[derive(Debug, PartialEq)]
@@ -129,7 +130,7 @@ impl FileTreeItem {
 
     fn file(path: impl AsRef<Path>, name: impl Into<String>) -> Option<Self> {
         let file = File::open(path).unwrap();
-        let hash = crate::hash_file(&file).unwrap();
+        let hash = hash::hash_file(&file).unwrap();
 
         Some(Self::File {
             name: name.into(),
@@ -218,7 +219,7 @@ impl FileTreeItem {
     }
 
     fn write_indent_string(f: &mut fmt::Formatter<'_>, indent_level: usize) -> fmt::Result {
-        write!(f, "{}", crate::get_indent_string(indent_level))
+        write!(f, "{}", utils::get_indent_string(indent_level))
     }
 
     fn name(&self) -> &str {
