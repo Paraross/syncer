@@ -1,9 +1,3 @@
-[package]
-name = "syncer"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-clap = { version = "4.6.10", features = ["derive"] }
-nu-ansi-term = "0.50.3"
-rapidhash = "4.5.1"
+[workspace]
+resolver = "3"
+members = ["syncer", "syncer-lib", "syncer-server"]
