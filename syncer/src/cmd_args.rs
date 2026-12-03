@@ -1,4 +1,4 @@
-use std::{env, error::Error, path::PathBuf};
+use std::{env, error::Error, net::SocketAddr, path::PathBuf, str::FromStr};
 
 #[derive(clap::Parser, Debug)]
 pub struct Args {
@@ -13,6 +13,7 @@ pub struct Args {
 pub enum Command {
     List { path: Option<PathBuf> },
     Diff { path1: PathBuf, path2: PathBuf },
+    Send { address: String, message: String },
 }
 
 impl Command {
@@ -34,6 +35,12 @@ impl Command {
                 };
 
                 Ok(ProcessedCommand::Diff { path1, path2 })
+            }
+            Command::Send { address, message } => {
+                // let address = Ipv4Addr::from_str(&address)?;
+                let address = SocketAddr::from_str(&address)?;
+
+                Ok(ProcessedCommand::Send { address, message })
             }
         }
     }
@@ -77,6 +84,15 @@ pub struct ProcessedArgs {
 
 #[derive(Debug)]
 pub enum ProcessedCommand {
-    List { path: PathBuf },
-    Diff { path1: PathBuf, path2: PathBuf },
+    List {
+        path: PathBuf,
+    },
+    Diff {
+        path1: PathBuf,
+        path2: PathBuf,
+    },
+    Send {
+        address: SocketAddr,
+        message: String,
+    },
 }

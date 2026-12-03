@@ -194,10 +194,6 @@ dependencies = [
 [[package]]
 name = "syncer-server"
 version = "0.1.0"
-dependencies = [
- "clap",
- "syncer-lib",
-]
 
 [[package]]
 name = "unicode-ident"
